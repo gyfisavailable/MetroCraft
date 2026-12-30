@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MetroCraft</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/theme.css">
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand"><span class="badge">M</span><span>MetroCraft</span></div>
+    <div class="clock">
+      <div class="clockL">
+        <span class="day" id="day">第 1 天</span>
+        <span class="time" id="clock">08:00</span>
+      </div>
+      <div class="barWrap">
+        <div class="bar"><i id="dayBar"></i></div>
+        <span class="period" id="period"></span>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat"><span class="label" id="moneyLabel">资金</span><span class="value" id="money">¥70,000</span></div>
+      <div class="stat"><span class="label">居民满意度</span><span class="value" id="satisfaction">-</span></div>
+      <div class="stat"><span class="label">市民信任</span><span class="value" id="trust">70</span></div>
+      <div class="stat"><span class="label">今日客流</span><span class="value" id="riders">0</span></div>
+      <div class="stat"><span class="label">今日收入</span><span class="value good" id="income">¥0</span></div>
+      <div class="stat"><span class="label">未服务</span><span class="value warn" id="unserved">0</span></div>
+    </div>
+    <div class="speed">
+      <button data-speed="0" title="暂停 (空格)">❚❚</button>
+      <button data-speed="1" class="active">1×</button>
+      <button data-speed="2">2×</button>
+      <button data-speed="4">4×</button>
+    </div>
+  </header>
+
+  <main class="stage" id="stage">
+    <canvas id="game"></canvas>
+
+    <div class="left-tools">
+      <button class="regen-btn" id="regenBtn" title="重新生成一张城市地图">↻ 换一张地图</button>
+      <button class="regen-btn fare-btn" id="fareBtn">🎫 票价：标准 ×1</button>
+      <button class="regen-btn inbox-btn" id="inboxBtn" title="查看市民意见">📬 意见箱<span class="badge" id="inboxBadge" hidden>0</span></button>
+      <button class="regen-btn sx-btn" id="statsBtn" title="过去 24 小时客流与换乘统计">📊 统计</button>
+    </div>
+
+    <div class="layers" id="layers" title="Tab 切换图层">
+      <div class="layer-tabs">
+        <div class="view-toggle" id="viewToggle" title="切换视角 (V)">
+          <button data-view="2d" class="active">2D</button>
+          <button data-view="25d">2.5D</button>
+        </div>
+        <span class="vsep"></span>
+        <button class="layer-btn active" data-layer="map">区域地图</button>
+        <button class="layer-btn" data-layer="demand">目的地需求</button>
+        <button class="layer-btn" data-layer="satis">居民满意度</button>
+        <button class="layer-btn" data-layer="flow">线路客流</button>
+      </div>
+      <div class="layer-legend" id="layerLegend"></div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+    <div class="end-menu" id="endMenu" hidden></div>
+    <div class="up-menu" id="upMenu" hidden></div>
+
+    <!-- 以下为已从界面隐藏的次要功能（保留 DOM 以兼容脚本），见 css/theme.css -->
+    <div class="aux-hidden" aria-hidden="true">
+      <div class="hint" id="hint"></div>
+      <div class="goal-card" id="goalCard"></div>
+      <button class="regen-btn" id="modelBtn">🧊</button>
+      <div class="model-modal" id="modelModal" hidden>
+        <div class="model-panel">
+          <button class="model-close" id="modelClose">✕</button>
+          <div class="model-drop" id="modelDrop">
+            <label class="model-pick"><input type="file" id="modelFile" accept=".glb,.gltf,.obj,.stl" multiple hidden></label>
+            <label class="model-yup"><input type="checkbox" id="modelYUp"></label>
+            <button class="model-dl" id="modelSample"></button>
+          </div>
+          <div class="model-msg" id="modelMsg"></div>
+          <div class="model-slots" id="modelSlots"></div>
+          <div class="model-lib" id="modelLib"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="inbox-card" id="inboxCard" hidden>
+      <div class="inbox-head"><span class="inbox-tag">市民意见箱</span><b>反馈与建议</b><button id="inboxClose" title="收起">✕</button></div>
+      <div class="inbox-list" id="inboxList"></div>
+    </div>
+    <div class="citizen-feed" id="citizenFeed">
+      <div class="cf-head">
+        <span class="cf-title">📣 市民留言</span>
+        <span class="cf-live">实时</span>
+        <span class="cf-time-now" id="cfTime"></span>
+        <button class="cf-toggle" id="cfToggle" title="收起留言窗口">收起</button>
+      </div>
+      <div class="cf-list" id="cfList" aria-live="polite"></div>
+    </div>
+    <div class="sx-modal" id="statsModal" hidden>
+      <div class="sx-panel">
+        <div class="sx-head">
+          <div><b>📊 运营统计</b><span class="sx-sub" id="statsRange">过去 24 小时</span></div>
+          <button class="sx-close" id="statsClose" title="关闭 (Esc)">✕</button>
+        </div>
+        <div class="sx-body" id="statsBody"></div>
+      </div>
+    </div>
+    <div class="go-modal" id="goModal" hidden>
+      <div class="go-panel">
+        <div class="go-icon" id="goIcon">🏛</div>
+        <h2 id="goTitle">游戏结束</h2>
+        <p id="goReason"></p>
+        <div class="go-stats" id="goStats"></div>
+        <button class="go-btn" id="goRestart">↻ 重新开始</button>
+      </div>
+    </div>
+  </main>
+
+  <footer class="toolbar">
+    <div class="tools">
+      <button class="tool-btn active" data-tool="station">🏗 建站 <kbd>1</kbd></button>
+      <button class="tool-btn" data-tool="line">🛤 画线 <kbd>2</kbd></button>
+      <button class="tool-btn" data-tool="remove" title="点轨道段拆除该段；Shift+点轨道段整条拆除；点空闲车站拆站">🧹 拆除 <kbd>3</kbd></button>
+      <button class="tool-btn" data-tool="upgrade">🛠 升级 <kbd>4</kbd></button>
+      <button class="tool-btn finish" id="finishBtn" hidden>✓ 完成线路 <kbd>Enter</kbd></button>
+    </div>
+    <div class="line-list" id="lineList"><div class="line-chip empty">还没有线路</div></div>
+  </footer>
+</div>
+<script src="js/app.js"></script>
+</body>
+</html>
